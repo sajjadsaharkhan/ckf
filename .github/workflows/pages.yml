@@ -1,8 +1,9 @@
 # Build the documentation site and publish it to GitHub Pages.
 #
-# ONE-TIME SETUP: Settings → Pages → Source must be set to "GitHub Actions".
-# With the default "Deploy from a branch" this workflow fails with a confusing
-# 404 at the deploy step.
+# Pages is enabled by the workflow itself (`enablement: true` below), so no
+# manual Settings step is needed on a fresh repository. If that call is ever
+# refused — some org policies forbid it — turn it on by hand at
+# Settings → Pages → Source: "GitHub Actions", which does the same thing.
 #
 # Build and deploy are separate jobs on purpose: a broken link fails a
 # PR-visible job without ever touching the live site.
@@ -87,9 +88,19 @@ jobs:
           print("em-dash anchors OK")
           PY
 
+      # Pages plumbing is pointless on a pull request — nothing is published
+      # from one — and a fork PR is not granted `pages: write`, so running it
+      # there would fail for a reason that has nothing to do with the change.
       - uses: actions/configure-pages@v5
+        if: github.event_name != 'pull_request'
+        with:
+          # Create the Pages site if it does not exist yet, instead of failing
+          # with "Get Pages site failed / Not Found". This is what makes a
+          # fresh repository publish on the very first push.
+          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: site
 
