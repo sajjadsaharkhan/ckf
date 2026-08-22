@@ -1,12 +1,16 @@
 # Build the documentation site and publish it to GitHub Pages.
 #
-# ═══ ONE-TIME SETUP, REQUIRED ════════════════════════════════════════════════
-#   Settings → Pages → Source: "GitHub Actions"
+# ═══ REQUIREMENTS ════════════════════════════════════════════════════════════
+#   1. The repository must be PUBLIC, or on a paid plan. GitHub Pages is not
+#      available for private repositories on GitHub Free — the API then returns
+#      404 on read and "Resource not accessible by integration" on create, and
+#      no workflow change can fix it.
+#   2. Pages must exist as a site. `enablement: true` below creates it on the
+#      first run. If your org policy blocks that, turn it on once by hand at
+#      Settings → Pages → Source: "GitHub Actions".
 #
-# Until that is done, `configure-pages` fails with:
+# Symptom when neither holds:
 #   Get Pages site failed. Error: Not Found
-# The workflow cannot do this for you: creating a Pages site needs repo-admin
-# rights, and GITHUB_TOKEN is never granted them regardless of `pages: write`.
 # ═════════════════════════════════════════════════════════════════════════════
 #
 # Build and deploy are separate jobs on purpose: a broken link fails a
@@ -95,13 +99,14 @@ jobs:
       # Pages plumbing is pointless on a pull request — nothing is published
       # from one — and a fork PR is not granted `pages: write`, so running it
       # there would fail for a reason that has nothing to do with the change.
-      # `enablement: true` is deliberately NOT set. Creating a Pages site calls
-      # POST /repos/{owner}/{repo}/pages, which needs repo-admin rights that
-      # GITHUB_TOKEN is never granted — it fails with "Resource not accessible
-      # by integration" even with `pages: write`. Pages must be switched on once
-      # by a human; see the header comment.
       - uses: actions/configure-pages@v6
         if: github.event_name != 'pull_request'
+        with:
+          # Create the Pages site if it does not exist yet. This requires the
+          # repository to be PUBLIC (or on a paid plan): GitHub Pages is not
+          # available at all for private repos on GitHub Free, and the call is
+          # rejected there with "Resource not accessible by integration".
+          enablement: true
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
