@@ -1,9 +1,13 @@
 # Build the documentation site and publish it to GitHub Pages.
 #
-# Pages is enabled by the workflow itself (`enablement: true` below), so no
-# manual Settings step is needed on a fresh repository. If that call is ever
-# refused — some org policies forbid it — turn it on by hand at
-# Settings → Pages → Source: "GitHub Actions", which does the same thing.
+# ═══ ONE-TIME SETUP, REQUIRED ════════════════════════════════════════════════
+#   Settings → Pages → Source: "GitHub Actions"
+#
+# Until that is done, `configure-pages` fails with:
+#   Get Pages site failed. Error: Not Found
+# The workflow cannot do this for you: creating a Pages site needs repo-admin
+# rights, and GITHUB_TOKEN is never granted them regardless of `pages: write`.
+# ═════════════════════════════════════════════════════════════════════════════
 #
 # Build and deploy are separate jobs on purpose: a broken link fails a
 # PR-visible job without ever touching the live site.
@@ -31,9 +35,9 @@ jobs:
     name: Build (strict)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
           cache: pip
@@ -91,15 +95,15 @@ jobs:
       # Pages plumbing is pointless on a pull request — nothing is published
       # from one — and a fork PR is not granted `pages: write`, so running it
       # there would fail for a reason that has nothing to do with the change.
-      - uses: actions/configure-pages@v5
+      # `enablement: true` is deliberately NOT set. Creating a Pages site calls
+      # POST /repos/{owner}/{repo}/pages, which needs repo-admin rights that
+      # GITHUB_TOKEN is never granted — it fails with "Resource not accessible
+      # by integration" even with `pages: write`. Pages must be switched on once
+      # by a human; see the header comment.
+      - uses: actions/configure-pages@v6
         if: github.event_name != 'pull_request'
-        with:
-          # Create the Pages site if it does not exist yet, instead of failing
-          # with "Get Pages site failed / Not Found". This is what makes a
-          # fresh repository publish on the very first push.
-          enablement: true
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
           path: site
@@ -116,4 +120,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
