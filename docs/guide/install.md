@@ -96,6 +96,8 @@ second run can tell three cases apart:
 
 `CLAUDE.md` and `.claude/settings.json` are merged rather than replaced: CKF owns
 only its own marked block and its own hook entries, and leaves everything else alone.
+See [CLAUDE.md example](../reference/claude-md.md) for the exact text and why each
+line is there.
 
 ## Verify the install
 

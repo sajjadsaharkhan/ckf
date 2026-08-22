@@ -48,6 +48,7 @@ GUIDE = [
 REFERENCE = [
     ("The profile", "reference/profile.md"),
     ("Validator rules", "reference/validator-rules.md"),
+    ("CLAUDE.md example", "reference/claude-md.md"),
     ("Architecture", "reference/architecture.md"),
 ]
 
