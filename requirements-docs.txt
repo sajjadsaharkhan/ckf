@@ -1,15 +1,15 @@
 # Docs toolchain. Not needed to run CKF itself — the framework runtime is
 # stdlib-only by design, and this file exists solely to build the website.
 #
-# mkdocs >= 1.6 is REQUIRED: validation.links.anchors, which is what proves the
-# proposal's 51 anchored cross-links all resolve, was introduced in 1.6.0.
-babel==2.18.0
-Jinja2==3.1.6
+# docs_site/build.py is a small hand-written static-site generator (see that
+# file). It needs Python-Markdown plus pymdown-extensions for the same
+# extension set the content actually uses (attr_list, admonition, tables,
+# pymdownx.superfences, pymdownx.details, pymdownx.highlight, ...).
+#
+# Pygments is deliberately NOT installed. pymdownx.highlight wraps its
+# `import pygments` in try/except and falls back to plain, uncolored
+# `<pre><code class="language-x">` blocks when Pygments is absent — that flat
+# look is what the design calls for, so omitting Pygments is intentional, not
+# a missing dependency.
 Markdown==3.10.3
-MarkupSafe==3.0.3
-mkdocs==1.6.1
-mkdocs-material==9.7.7
-mkdocs-material-extensions==1.3.1
-Pygments==2.21.0
 pymdown-extensions==11.0.1
-PyYAML==6.0.3

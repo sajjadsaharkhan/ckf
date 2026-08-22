@@ -65,8 +65,9 @@ control** — and that is the whole of what CKF does.
 | `framework/` | everything that gets copied into a target repository |
 | `framework/scripts/docs/ckf/` | the validator engine |
 | `framework/docmeta/reference/` | the eight reference exemplars |
-| `docs/` | the documentation site (MkDocs) |
+| `docs/` | the documentation site content |
 | `docs/proposal/` | the full design rationale, including what was rejected |
+| `docs_site/` | the static-site generator that builds `docs/` into the published site |
 | `tests/` | the test suite |
 
 ## Testing

@@ -17,13 +17,15 @@ no code change.
 
 ```bash
 python3 -m venv .venv-docs && .venv-docs/bin/pip install -r requirements-docs.txt
-.venv-docs/bin/mkdocs serve
-.venv-docs/bin/mkdocs build --strict     # what CI runs
+.venv-docs/bin/python docs_site/build.py --site-dir site           # writes site/
+.venv-docs/bin/python docs_site/build.py --site-dir site --strict  # what CI runs
 ```
 
-`--strict` is not optional. The proposal contains 51 anchored cross-links, and
-the build fails on any that does not resolve. If it fails, fix the link or the
-heading — never lower the `validation:` setting to make it pass.
+`docs_site/build.py` is a small hand-written static-site generator (see that
+file) — it replaced MkDocs. `--strict` is not optional. The proposal contains
+51 anchored cross-links, and the build fails on any internal link or `#anchor`
+that does not resolve. If it fails, fix the link or the heading — never drop
+`--strict` to make it pass.
 
 ## Changing the framework
 

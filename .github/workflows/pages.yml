@@ -52,18 +52,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-docs.txt
 
-      - name: Assert MkDocs supports anchor validation
-        # validation.links.anchors arrived in MkDocs 1.6. Without it the build
-        # would pass while silently shipping broken anchors — the exact failure
-        # this project exists to prevent.
-        run: |
-          python - <<'PY'
-          import mkdocs
-          major, minor = (int(p) for p in mkdocs.__version__.split('.')[:2])
-          assert (major, minor) >= (1, 6), f"mkdocs {mkdocs.__version__} lacks validation.links.anchors"
-          print(f"mkdocs {mkdocs.__version__} OK")
-          PY
-
       - name: Guard against attr_list eating a placeholder
         # attr_list consumes a trailing brace group, so a line ending in
         # {{FOO}} would lose its inner {FOO} as element attributes. No such
@@ -76,9 +64,9 @@ jobs:
           echo "no trailing '}}' in docs/"
 
       - name: Build
-        # --strict promotes warnings to errors; validation.links.anchors: error
-        # fails the build on any unresolvable heading anchor.
-        run: mkdocs build --strict --site-dir site
+        # --strict fails the build on any internal markdown link or #anchor
+        # that doesn't resolve — see docs_site/build.py's validate_anchors().
+        run: python3 docs_site/build.py --site-dir site --strict
 
       - name: Verify a known em-dash anchor survived slugification
         # The 51 anchored cross-links depend on pymdownx.slugs.slugify
