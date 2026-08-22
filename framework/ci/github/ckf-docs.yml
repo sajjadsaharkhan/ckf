@@ -1,0 +1,95 @@
+# CKF documentation gate.
+#
+# Two jobs, deliberately. The blocking job runs ONLY deterministic ERROR checks
+# and the regeneration diff. The advisory job carries warnings, drift, and health
+# metrics, and never fails the build.
+#
+# Mixing them is the mistake that kills documentation CI: one flaky heuristic
+# blocks every merge, and the team's response is to remove the whole gate.
+
+name: CKF docs
+
+on:
+  pull_request:
+    paths:
+      - '{{BUNDLE_ROOT}}/**'
+      - '.docmeta/**'
+      - 'scripts/docs/**'
+      - '.github/workflows/ckf-docs.yml'
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Immutability and drift compare against history.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Profile integrity
+        run: python scripts/docs/validate.py --list-rules > /dev/null
+
+      - name: Validate bundle
+        run: |
+          mkdir -p .docmeta/reports
+          python scripts/docs/validate.py --all --severity error \
+            --format text \
+            --out .docmeta/reports/validation.json \
+            ${CKF_BASELINE:+--baseline "$CKF_BASELINE"}
+        env:
+          # Set CKF_BASELINE=.docmeta/baseline.json while adopting CKF against an
+          # existing corpus. Remove it once the baseline reaches zero — a
+          # baseline that is not shrinking is a disabled gate with extra steps.
+          CKF_BASELINE: ''
+
+      - name: Derived artefacts are current
+        run: python scripts/docs/genindex.py --check
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ckf-validation
+          path: .docmeta/reports/
+          if-no-files-found: ignore
+
+  advisory:
+    name: Health (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Warnings and granularity signals
+        run: python scripts/docs/validate.py --all --severity warn --homogeneity
+
+      - name: Drift
+        run: python scripts/docs/drift.py --severity p2
+
+      - name: Corpus health
+        run: |
+          mkdir -p .docmeta/reports
+          python scripts/docs/audit.py --out .docmeta/reports/health.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ckf-health
+          path: .docmeta/reports/
+          if-no-files-found: ignore

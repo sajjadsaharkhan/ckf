@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.ckf-new
+
+# Docs site build output and toolchain
+site/
+.venv-docs/
+.cache/

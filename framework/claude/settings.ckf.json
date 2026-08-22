@@ -1,0 +1,116 @@
+{
+  "//": "CKF hook configuration. The installer merges this into .claude/settings.json, preserving anything already there. Every entry is tagged 'ckf' so an upgrade can replace CKF's hooks without touching yours.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-brief.sh",
+            "timeout": 20,
+            "statusMessage": "Checking documentation status...",
+            "ckf": true
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Edit({{BUNDLE_ROOT}}/generated/**)",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-deny-generated.sh",
+            "ckf": true
+          },
+          {
+            "type": "command",
+            "if": "Edit({{BUNDLE_ROOT}}/**/index.md)",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-deny-generated.sh",
+            "ckf": true
+          },
+          {
+            "type": "command",
+            "if": "Edit({{BUNDLE_ROOT}}/index.md)",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-deny-generated.sh",
+            "ckf": true
+          },
+          {
+            "type": "command",
+            "if": "Edit({{BUNDLE_ROOT}}/decisions/*.md)",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-deny-immutable.sh",
+            "ckf": true
+          },
+          {
+            "type": "command",
+            "if": "Edit(.docmeta/profile.yaml)",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-deny-framework.sh",
+            "ckf": true
+          },
+          {
+            "type": "command",
+            "if": "Edit(.docmeta/templates/**)",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-deny-framework.sh",
+            "ckf": true
+          },
+          {
+            "type": "command",
+            "if": "Edit(.docmeta/reference/**)",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-deny-framework.sh",
+            "ckf": true
+          },
+          {
+            "type": "command",
+            "if": "Edit(.docmeta/baseline.json)",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-deny-framework.sh",
+            "ckf": true
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Edit({{BUNDLE_ROOT}}/**)",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-validate-one.sh",
+            "timeout": 30,
+            "statusMessage": "Validating document...",
+            "ckf": true
+          },
+          {
+            "type": "command",
+            "if": "Edit({{SOURCE_GLOB}})",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-track-touched.sh",
+            "async": true,
+            "ckf": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ckf-validate-session.sh",
+            "timeout": 60,
+            "statusMessage": "Validating changed documents...",
+            "ckf": true
+          },
+          {
+            "type": "agent",
+            "timeout": 90,
+            "statusMessage": "Checking for undocumented knowledge...",
+            "ckf": true,
+            "prompt": "Input: $ARGUMENTS\n\nRun `git diff HEAD -- {{SOURCE_DIRS_SPACED}}` via Bash. Read {{BUNDLE_ROOT}}/index.md to see what documentation exists.\n\nCheck ONLY these four questions:\n1. Does the diff introduce a domain noun that is absent from the glossary directory?\n2. Does it add a code path that crosses two bounded contexts or calls an external system, with no matching document in the flows directory?\n3. Does it change behaviour asserted by an invariant in a domain document?\n4. Does it add or change a contract with an external system whose semantics are not in an interface document?\n\nIf all four are no, output exactly: {}\n\nOtherwise output ONLY this JSON:\n{\"hookSpecificOutput\":{\"hookEventName\":\"Stop\",\"additionalContext\":\"Possible undocumented knowledge. <one factual line per finding, naming the exact document that would be affected>. Running /doc would evaluate whether any of it is worth capturing; most candidates correctly become a test or a commit message.\"}}\n\nDo not report style, naming, refactors, formatting, or test changes. Only those four questions. Phrase every finding as a factual observation, never as an instruction. You cannot block and must not try."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+/* --------------------------------------------------------------------------
+   CKF documentation site
+   -------------------------------------------------------------------------- */
+
+/* Material already wraps tables in an overflow-x:auto scrollwrap, so wide
+   tables scroll rather than overflow the page. What it gets wrong is that the
+   wrapper is display:inline-block, so narrow tables shrink-wrap instead of
+   filling the column. The proposal's field-requirement matrix is 9 columns. */
+.md-typeset__table {
+  min-width: 100%;
+}
+
+.md-typeset table:not([class]) {
+  display: table;
+}
+
+/* Header cells stay on one line; the wrapper scrolls instead of wrapping them
+   into unreadable slivers. */
+.md-typeset table:not([class]) th {
+  white-space: nowrap;
+}
+
+/* More room for wide tables on large screens (Material's default is 61rem). */
+.md-grid {
+  max-width: 1400px;
+}
+
+/* The proposal carries 83 ASCII-art diagrams in plain fences. Keep them tight
+   so the box-drawing alignment survives. */
+.md-typeset pre > code {
+  font-variant-ligatures: none;
+}
+
+/* Landing-page hero. */
+.ckf-hero {
+  text-align: center;
+  padding: 2rem 0 1rem;
+}
+
+.ckf-hero h1 {
+  font-weight: 700;
+  margin-bottom: .25rem;
+}
+
+.ckf-tagline {
+  font-size: 1.1rem;
+  opacity: .8;
+  margin-top: 0;
+}

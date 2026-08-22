@@ -1,0 +1,52 @@
+# Run the CKF test suite.
+#
+# No dependency installation and no pip cache: the runtime under test is
+# stdlib-only by design, and this workflow is what keeps that claim honest.
+# The 3.9 entry is what verifies the documented minimum Python version.
+
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.9', '3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Configure git
+        # The immutability tests shell out to git and need an identity.
+        run: |
+          git config --global user.email "ci@example.invalid"
+          git config --global user.name "CKF CI"
+          git config --global init.defaultBranch main
+
+      - name: Run the test suite
+        run: python3 tests/test_ckf.py
+
+      - name: Install into a scratch repository
+        # End-to-end proof that the installer still works, independent of the
+        # unit tests.
+        run: |
+          mkdir -p /tmp/ckf-target/src && cd /tmp/ckf-target && git init -q
+          cd "$GITHUB_WORKSPACE"
+          ./bootstrap.sh /tmp/ckf-target --yes --no-color
+          cd /tmp/ckf-target
+          python3 scripts/docs/validate.py --all --severity error
+          python3 scripts/docs/genindex.py --check

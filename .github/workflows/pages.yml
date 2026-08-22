@@ -1,0 +1,108 @@
+# Build the documentation site and publish it to GitHub Pages.
+#
+# ONE-TIME SETUP: Settings → Pages → Source must be set to "GitHub Actions".
+# With the default "Deploy from a branch" this workflow fails with a confusing
+# 404 at the deploy step.
+#
+# Build and deploy are separate jobs on purpose: a broken link fails a
+# PR-visible job without ever touching the live site.
+
+name: Publish docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write      # required — deploy-pages authenticates via OIDC
+
+# Never cancel a deploy in flight; queue behind it instead.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (strict)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-docs.txt
+
+      - name: Install docs toolchain
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-docs.txt
+
+      - name: Assert MkDocs supports anchor validation
+        # validation.links.anchors arrived in MkDocs 1.6. Without it the build
+        # would pass while silently shipping broken anchors — the exact failure
+        # this project exists to prevent.
+        run: |
+          python - <<'PY'
+          import mkdocs
+          major, minor = (int(p) for p in mkdocs.__version__.split('.')[:2])
+          assert (major, minor) >= (1, 6), f"mkdocs {mkdocs.__version__} lacks validation.links.anchors"
+          print(f"mkdocs {mkdocs.__version__} OK")
+          PY
+
+      - name: Guard against attr_list eating a placeholder
+        # attr_list consumes a trailing brace group, so a line ending in
+        # {{FOO}} would lose its inner {FOO} as element attributes. No such
+        # line exists in docs/ today; this keeps it that way.
+        run: |
+          if grep -rnE '\}\}[[:space:]]*$' docs/ --include='*.md'; then
+            echo "::error::A line in docs/ ends with '}}' — attr_list will corrupt it."
+            exit 1
+          fi
+          echo "no trailing '}}' in docs/"
+
+      - name: Build
+        # --strict promotes warnings to errors; validation.links.anchors: error
+        # fails the build on any unresolvable heading anchor.
+        run: mkdocs build --strict --site-dir site
+
+      - name: Verify a known em-dash anchor survived slugification
+        # The 51 anchored cross-links depend on pymdownx.slugs.slugify
+        # preserving the DOUBLE hyphen from `## P2 — Value before routing`.
+        # --strict already proves this; this step names the cause if it breaks.
+        run: |
+          python - <<'PY'
+          import pathlib, sys
+          html = pathlib.Path("site/proposal/01-principles/index.html").read_text()
+          missing = [a for a in ("p2--value-before-routing",
+                                 "p5--one-document-one-thing-you-can-be-wrong-about")
+                     if f'id="{a}"' not in html]
+          if missing:
+              sys.exit(f"slugify regression — missing anchors: {missing}")
+          print("em-dash anchors OK")
+          PY
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Deploy
+    # Only publish from the default branch; pull requests get the build gate
+    # without touching the live site.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
