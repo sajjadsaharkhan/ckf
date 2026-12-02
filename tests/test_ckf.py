@@ -315,6 +315,23 @@ def _():
         )
 
 
+@test("generation: timestamp is identical with or without PyYAML")
+def _():
+    import datetime as _dt
+    from types import SimpleNamespace
+    import genindex
+
+    def stamp(*values):
+        docs = [SimpleNamespace(frontmatter={"timestamp": v}) for v in values]
+        return genindex._stable_timestamp(SimpleNamespace(concepts=docs))
+
+    as_pyyaml = _dt.datetime(2026, 11, 29, 12, 0, tzinfo=_dt.timezone.utc)
+    check_eq(stamp(as_pyyaml), "2026-11-29T12:00:00Z")
+    check_eq(stamp("2026-11-29T12:00:00Z"), "2026-11-29T12:00:00Z")
+    # newest wins by instant, not by string order across formats
+    check_eq(stamp("2026-11-29T13:00:00+02:00", as_pyyaml), "2026-11-29T12:00:00Z")
+
+
 @test("generation: regenerating twice produces no diff")
 def _():
     with tempfile.TemporaryDirectory() as tmp:

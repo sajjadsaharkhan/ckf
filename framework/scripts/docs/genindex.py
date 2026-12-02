@@ -36,7 +36,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from ckf import cli  # noqa: E402
 from ckf.corpus import discover  # noqa: E402
-from ckf.gitutil import iso_now  # noqa: E402
+import datetime as _dt  # noqa: E402
+
+from ckf.gitutil import iso_now, parse_iso  # noqa: E402
 from ckf.profile import Profile  # noqa: E402
 
 MANUAL_OPEN = "<!-- CKF:MANUAL -->"
@@ -574,13 +576,17 @@ def _stable_timestamp(corpus) -> str:
     Otherwise every regeneration makes every artefact look fresh and the
     staleness signal loses its meaning.
     """
-    newest = ""
+    # PyYAML hands back datetimes, the fallback parser strings; compare parsed
+    # values and emit one canonical form so output is identical either way.
+    newest = None
     for doc in corpus.concepts:
         raw = doc.frontmatter.get("timestamp")
-        text = raw.isoformat() if hasattr(raw, "isoformat") else str(raw or "")
-        if text > newest:
-            newest = text
-    return newest or iso_now()
+        parsed = parse_iso(raw.isoformat() if hasattr(raw, "isoformat") else str(raw or ""))
+        if parsed and (newest is None or parsed > newest):
+            newest = parsed
+    if newest is None:
+        return iso_now()
+    return newest.astimezone(_dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 if __name__ == "__main__":
